@@ -20,6 +20,7 @@ from app.game.validator import normalize_answer
 from app.seed import QUESTIONS
 
 DEPTH_WEIGHT = 45.0
+CLOSED_COMPLETENESS_WEIGHT = 60.0
 ALIAS_RICHNESS_WEIGHT = 30.0
 FORMS_BREADTH_WEIGHT = 15.0
 HYGIENE_WEIGHT = 10.0
@@ -29,6 +30,19 @@ FOCUSED_CANONICAL_TARGET = 90
 BROAD_FORMS_TARGET = 280
 FOCUSED_FORMS_TARGET = 200
 ALIAS_RICHNESS_TARGET = 2.2
+
+# Authoritative or deliberately curated complete sets. Add one exact bank text
+# and its expected canonical count per line when another closed set is approved.
+CLOSED_QUESTION_EXPECTED_SIZES: dict[str, int] = {
+    "כתבו שמות של ערי בירה בעולם": 205,
+    "כתבו שמות של ערים בישראל": 82,
+    "כתבו שמות של מדינות באסיה": 50,
+    "כתבו שמות של גרמי שמיים במערכת השמש": 130,
+    "כתבו שמות של סטנדאפיסטים ישראליים": 30,
+    "כתבו שמות של מדינות בארצות הברית": 50,
+    "כתבו שמות של מדינות באפריקה": 54,
+    "כתבו שמות של מדינות באירופה": 46,
+}
 
 # Explicit open-ended constructions win over focused markers. This matters for
 # phrases such as "things found at an airport", which name a place but are not
@@ -80,8 +94,10 @@ _FOCUSED_MARKERS = (
 
 
 def classify_question(question_text: str) -> str:
-    """Classify a question as BROAD or FOCUSED using its wording."""
+    """Classify a question as CLOSED, BROAD, or FOCUSED."""
 
+    if question_text in CLOSED_QUESTION_EXPECTED_SIZES:
+        return "CLOSED"
     lowered = question_text.casefold()
     if any(marker in lowered for marker in _BROAD_MARKERS):
         return "BROAD"
@@ -158,10 +174,14 @@ def _score_question(question: Mapping[str, Any]) -> dict[str, object]:
     text = str(question["text"])
     answers = question["answers"]
     classification = classify_question(text)
-    canonical_target = (
-        BROAD_CANONICAL_TARGET if classification == "BROAD" else FOCUSED_CANONICAL_TARGET
-    )
-    forms_target = BROAD_FORMS_TARGET if classification == "BROAD" else FOCUSED_FORMS_TARGET
+    if classification == "CLOSED":
+        canonical_target = CLOSED_QUESTION_EXPECTED_SIZES[text]
+        forms_target = None
+    else:
+        canonical_target = (
+            BROAD_CANONICAL_TARGET if classification == "BROAD" else FOCUSED_CANONICAL_TARGET
+        )
+        forms_target = BROAD_FORMS_TARGET if classification == "BROAD" else FOCUSED_FORMS_TARGET
 
     canonical_count = len(answers)
     (
@@ -172,23 +192,35 @@ def _score_question(question: Mapping[str, Any]) -> dict[str, object]:
     ) = _question_hygiene(answers)
     average_forms = accepted_exact_forms / canonical_count if canonical_count else 0.0
 
-    depth_score, heavy_penalty_applied = _depth_score(canonical_count, canonical_target)
     alias_score = ALIAS_RICHNESS_WEIGHT * min(
         average_forms / ALIAS_RICHNESS_TARGET,
         1.0,
     )
-    forms_score = FORMS_BREADTH_WEIGHT * min(accepted_exact_forms / forms_target, 1.0)
     hygiene_deduction = (
         2 * len(normalized_collisions) + 2 * len(duplicate_canonicals) + len(substring_duplicates)
     )
     hygiene_score = max(HYGIENE_WEIGHT - hygiene_deduction, 0.0)
 
-    component_scores = {
-        "depth": round(depth_score, 2),
-        "alias_richness": round(alias_score, 2),
-        "breadth_of_forms": round(forms_score, 2),
-        "hygiene": round(hygiene_score, 2),
-    }
+    if classification == "CLOSED":
+        completeness_score = CLOSED_COMPLETENESS_WEIGHT * min(
+            canonical_count / canonical_target,
+            1.0,
+        )
+        heavy_penalty_applied = False
+        component_scores = {
+            "completeness": round(completeness_score, 2),
+            "alias_richness": round(alias_score, 2),
+            "hygiene": round(hygiene_score, 2),
+        }
+    else:
+        depth_score, heavy_penalty_applied = _depth_score(canonical_count, canonical_target)
+        forms_score = FORMS_BREADTH_WEIGHT * min(accepted_exact_forms / forms_target, 1.0)
+        component_scores = {
+            "depth": round(depth_score, 2),
+            "alias_richness": round(alias_score, 2),
+            "breadth_of_forms": round(forms_score, 2),
+            "hygiene": round(hygiene_score, 2),
+        }
     score = round(sum(component_scores.values()), 1)
 
     issues: list[str] = []
@@ -196,7 +228,7 @@ def _score_question(question: Mapping[str, Any]) -> dict[str, object]:
         issues.append(f"רק {canonical_count} תשובות — יעד {canonical_target}")
     if average_forms < ALIAS_RICHNESS_TARGET:
         issues.append(f"ממוצע {average_forms:.1f} צורות לתשובה — יעד {ALIAS_RICHNESS_TARGET:.1f}")
-    if accepted_exact_forms < forms_target:
+    if forms_target is not None and accepted_exact_forms < forms_target:
         issues.append(f"רק {accepted_exact_forms} צורות מדויקות — יעד {forms_target}")
     if normalized_collisions:
         issues.append(f"{len(normalized_collisions)} התנגשויות לאחר נרמול")
@@ -209,6 +241,7 @@ def _score_question(question: Mapping[str, Any]) -> dict[str, object]:
 
     return {
         "text": text,
+        "class": classification,
         "score": score,
         "breakdown": {
             "classification": classification,
@@ -264,7 +297,7 @@ def _summary(scores: Sequence[Mapping[str, object]]) -> dict[str, object]:
 
 
 def _print_table(scores: Sequence[Mapping[str, object]]) -> None:
-    print(f"{'SCORE':>5}  {'CANON':>5}  {'AVG FORMS':>9}  {'GRADE':>5}  QUESTION")
+    print(f"{'SCORE':>5}  {'CANON':>5}  {'AVG FORMS':>9}  {'GRADE':>5}  {'CLASS':>7}  QUESTION")
     for item in scores:
         breakdown = item["breakdown"]
         print(
@@ -272,6 +305,7 @@ def _print_table(scores: Sequence[Mapping[str, object]]) -> None:
             f"{int(breakdown['canonical_answers']):5d}  "
             f"{float(breakdown['average_forms_per_canonical']):9.2f}  "
             f"{str(item['grade']):>5}  "
+            f"{str(item['class']):>7}  "
             f"{item['text']}"
         )
 
