@@ -118,6 +118,69 @@ def normalize_answer(text: str) -> str:
     return normalized
 
 
+def _normalized_words(*words: str) -> frozenset[str]:
+    return frozenset(normalize_answer(word) for word in words)
+
+
+# Leading category nouns may be omitted, but remain deliberately curated:
+# they are not treated as interchangeable except for the inflectional variants
+# grouped together here.
+_GENERIC_HEAD_VARIANT_GROUPS = (
+    _normalized_words("מיץ"),
+    _normalized_words("עוגת", "עוגה"),
+    _normalized_words("סלט"),
+    _normalized_words("מרק"),
+    _normalized_words("לחם"),
+    _normalized_words("גבינת", "גבינה"),
+    _normalized_words("רוטב"),
+    _normalized_words("שמן"),
+    _normalized_words("קפה"),
+    _normalized_words("תה"),
+    _normalized_words("משחק"),
+    _normalized_words("סרט"),
+    _normalized_words("סדרת", "סדרה"),
+    _normalized_words("קבוצת", "קבוצה"),
+    _normalized_words("חברת", "חברה"),
+    _normalized_words("מותג"),
+    _normalized_words("כלי"),
+    _normalized_words("פרי"),
+    _normalized_words("משקה"),
+    _normalized_words("מאכל"),
+    _normalized_words("תבשיל"),
+)
+_GENERIC_HEAD_WORDS = frozenset().union(*_GENERIC_HEAD_VARIANT_GROUPS)
+_SIGNIFICANT_STOP_WORDS = _normalized_words(
+    "של",
+    "עם",
+    "על",
+    "אל",
+    "או",
+    "את",
+    "מן",
+    "כל",
+    "גם",
+    "לא",
+    "כן",
+    "זה",
+    "זו",
+    "הוא",
+    "היא",
+    "בין",
+)
+
+
+def _is_distinctive_token(token: str) -> bool:
+    return (
+        len(token) >= 3
+        and token not in _GENERIC_HEAD_WORDS
+        and token not in _SIGNIFICANT_STOP_WORDS
+    )
+
+
+def _has_distinctive_token(tokens: list[str]) -> bool:
+    return any(_is_distinctive_token(token) for token in tokens)
+
+
 def skeleton_form(normalized: str) -> str:
     """Fold conservative Hebrew spelling variants into a stable skeleton."""
 
@@ -184,9 +247,17 @@ class QuestionIndex:
         self._by_form: dict[str, set[int]] = {}
         self._by_compact: dict[str, set[int]] = {}
         self._by_skeleton: dict[str, dict[int, set[str]]] = {}
+        self._by_significant_form: dict[str, set[int]] = {}
+        self._canonical_forms: dict[str, set[int]] = {}
         self._by_answer_id: dict[int, ApprovedEntry] = {}
 
-    def add_form(self, form: str, entry: ApprovedEntry) -> None:
+    def add_form(
+        self,
+        form: str,
+        entry: ApprovedEntry,
+        *,
+        is_canonical: bool = False,
+    ) -> None:
         key = normalize_answer(form)
         if not key:
             return
@@ -195,6 +266,38 @@ class QuestionIndex:
         self._by_compact.setdefault(_compact(key), set()).add(entry.answer_id)
         forms = self._by_skeleton.setdefault(skeleton_form(key), {})
         forms.setdefault(entry.answer_id, set()).add(key)
+        if is_canonical:
+            self._canonical_forms.setdefault(key, set()).add(entry.answer_id)
+        self._add_significant_forms(key, entry.answer_id)
+
+    def _add_significant_forms(self, normalized: str, answer_id: int) -> None:
+        tokens = normalized.split()
+        if len(tokens) < 2:
+            return
+
+        if (
+            len(tokens) == 2
+            and all(len(token) >= 3 for token in tokens)
+            and not any(token in _SIGNIFICANT_STOP_WORDS for token in tokens)
+        ):
+            swapped = " ".join(reversed(tokens))
+            self._by_significant_form.setdefault(swapped, set()).add(answer_id)
+
+        head, tail_tokens = tokens[0], tokens[1:]
+        if head in _GENERIC_HEAD_WORDS and _has_distinctive_token(tail_tokens):
+            tail = " ".join(tail_tokens)
+            self._by_significant_form.setdefault(tail, set()).add(answer_id)
+            for variants in _GENERIC_HEAD_VARIANT_GROUPS:
+                if head not in variants:
+                    continue
+                for variant in variants - {head}:
+                    variant_form = " ".join((variant, tail))
+                    self._by_significant_form.setdefault(variant_form, set()).add(answer_id)
+                break
+
+        for token in tokens:
+            if _is_distinctive_token(token):
+                self._by_significant_form.setdefault(token, set()).add(answer_id)
 
     def lookup(self, normalized: str) -> ApprovedEntry | None:
         return self._unique_entry(self._by_form.get(normalized, set()))
@@ -217,6 +320,16 @@ class QuestionIndex:
             if any(_safe_skeleton_pair(normalized, form) for form in forms)
         }
         return self._unique_entry(answer_ids)
+
+    def lookup_significant_form(self, normalized: str) -> ApprovedEntry | None:
+        """Resolve a bounded derived form only when it identifies one answer."""
+
+        # An exact canonical is never allowed to become a fragment of a
+        # different compound answer. Normally the earlier exact stage wins;
+        # this also fails closed if that exact form itself has a collision.
+        if normalized in self._canonical_forms:
+            return None
+        return self._unique_entry(self._by_significant_form.get(normalized, set()))
 
     def lookup_prefixed(
         self,
@@ -334,7 +447,7 @@ def build_question_index(
     index = QuestionIndex()
     for answer_id, canonical, group, aliases in answers:
         entry = ApprovedEntry(answer_id=answer_id, canonical=canonical, semantic_group=group)
-        index.add_form(canonical, entry)
+        index.add_form(canonical, entry, is_canonical=True)
         for alias in aliases:
             index.add_form(alias, entry)
     return index
@@ -412,6 +525,8 @@ class RoundValidator:
                 max_distance=self._fuzzy_max_distance,
                 two_edit_min_length=self._fuzzy_two_edit_min_length,
             )
+        if entry is None:
+            entry = self._index.lookup_significant_form(normalized)
         if entry is None:
             return ValidationResult(AnswerStatus.INVALID, None, normalized)
         if entry.answer_id in self._used_answer_ids:

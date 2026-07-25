@@ -360,6 +360,13 @@ def _surface_validator(*canonicals: str) -> RoundValidator:
         pytest.param("מנגו", "מנגגו", id="accidental-double-letter"),
         pytest.param("דולפינים", "שולצינים", id="two-bounded-neighbor-typos"),
         pytest.param("adidas", "adidqs", id="latin-neighbor-key"),
+        pytest.param("מיץ ענבים", "ענבים", id="drop-generic-juice-head"),
+        pytest.param("עוגת שוקולד", "שוקולד", id="distinctive-content-token"),
+        pytest.param("עוגת שוקולד מריר", "שוקולד מריר", id="drop-head-from-long-form"),
+        pytest.param("גבינת עיזים", "גבינה עיזים", id="generic-head-inflection"),
+        pytest.param("סדרת מתח", "סדרה מתח", id="construct-head-inflection"),
+        pytest.param("מיץ ענבים", "ענבים מיץ", id="two-word-order-swap"),
+        pytest.param("שוקולד מריר", "מריר שוקולד", id="content-word-order-swap"),
     ],
 )
 def test_surface_recall_battery(canonical: str, submitted: str):
@@ -388,11 +395,35 @@ def test_surface_recall_battery(canonical: str, submitted: str):
         pytest.param("סוס", "שוש", id="unpointed-shin-is-not-sin"),
         pytest.param("לב", "לו", id="short-bet-vav-real-words"),
         pytest.param("מנגו", "בננה", id="unrelated-fruit"),
+        pytest.param("מיץ ענבים", "בננה", id="unrelated-compound-answer"),
+        pytest.param("תה קר", "קר", id="short-content-token"),
+        pytest.param("משחק בין חברים", "בין", id="pure-stop-word-token"),
         pytest.param("קם", "מתעורר", id="semantic-synonym-is-not-surface-match"),
     ],
 )
 def test_surface_precision_battery(canonical: str, submitted: str):
     assert _surface_validator(canonical).check(submitted).status == AnswerStatus.INVALID
+
+
+def test_significant_token_shared_by_two_answers_is_rejected():
+    validator = _surface_validator("מיץ ענבים", "סלט ענבים")
+    assert validator.check("ענבים").status == AnswerStatus.INVALID
+
+
+def test_exact_canonical_wins_over_compound_significant_token():
+    validator = _surface_validator("מיץ ענבים", "ענבים")
+    result = validator.check("ענבים")
+    assert result.status == AnswerStatus.VALID
+    assert result.entry is not None
+    assert result.entry.canonical == "ענבים"
+
+
+def test_significant_token_is_derived_from_aliases():
+    index = build_question_index([(1, "תירוש", None, ["משקה ענבים"])])
+    result = RoundValidator(index).check("ענבים")
+    assert result.status == AnswerStatus.VALID
+    assert result.entry is not None
+    assert result.entry.canonical == "תירוש"
 
 
 def test_normalized_form_collision_is_rejected():
