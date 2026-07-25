@@ -19,7 +19,7 @@ def authenticated_client():
 
 
 def test_each_survey_has_ranked_answers_worth_100_points():
-    assert len(SURVEY_QUESTIONS) == 20
+    assert len(SURVEY_QUESTIONS) == 29
 
     for question in SURVEY_QUESTIONS:
         points = [answer["points"] for answer in question["answers"]]
@@ -117,7 +117,7 @@ def test_question_list_does_not_leak_answers(authenticated_client):
 
     assert response.status_code == 200
     payload = response.json()
-    assert len(payload) == 20
+    assert len(payload) == 29
     assert [question["id"] for question in payload] == [
         question["id"] for question in SURVEY_QUESTIONS
     ]
