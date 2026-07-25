@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from app.auth import TokenUser, get_current_user
 from app.main import app
-from app.survey_questions import SURVEY_QUESTIONS
+from app.survey_questions import SURVEY_QUESTIONS, get_survey_matcher
 
 
 @pytest.fixture
@@ -19,13 +19,38 @@ def authenticated_client():
 
 
 def test_each_survey_has_ranked_answers_worth_100_points():
-    assert len(SURVEY_QUESTIONS) == 10
+    assert len(SURVEY_QUESTIONS) == 20
 
     for question in SURVEY_QUESTIONS:
         points = [answer["points"] for answer in question["answers"]]
         assert 6 <= len(points) <= 8
         assert sum(points) == 100
         assert points == sorted(points, reverse=True)
+        assert all(
+            isinstance(answer["aliases"], list) and len(answer["aliases"]) >= 3
+            for answer in question["answers"]
+        )
+
+
+@pytest.mark.parametrize(
+    ("question_id", "slot_index", "alias", "points"),
+    [
+        (question["id"], slot_index, alias, answer["points"])
+        for question in SURVEY_QUESTIONS
+        for slot_index, answer in enumerate(question["answers"])
+        for alias in answer["aliases"]
+    ],
+)
+def test_every_alias_resolves_to_its_answer(question_id, slot_index, alias, points):
+    match = get_survey_matcher(question_id)(alias)
+
+    assert match == {
+        "slot_index": slot_index,
+        "canonical": SURVEY_QUESTIONS[int(question_id.removeprefix("q")) - 1]["answers"][
+            slot_index
+        ]["canonical"],
+        "points": points,
+    }
 
 
 def test_canonical_guess_reveals_the_right_slot(authenticated_client):
@@ -92,7 +117,10 @@ def test_question_list_does_not_leak_answers(authenticated_client):
 
     assert response.status_code == 200
     payload = response.json()
-    assert len(payload) == 10
+    assert len(payload) == 20
+    assert [question["id"] for question in payload] == [
+        question["id"] for question in SURVEY_QUESTIONS
+    ]
     assert all(set(question) == {"id", "text", "slot_count", "max_points"} for question in payload)
     assert all(question["max_points"] == 100 for question in payload)
     assert "answers" not in response.text
