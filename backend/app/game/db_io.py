@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import logging
+import random
 from collections.abc import Collection
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker
@@ -31,8 +32,10 @@ from .validator import QuestionData, build_question_index
 
 logger = logging.getLogger(__name__)
 
-RECENT_QUESTION_WINDOW = timedelta(minutes=60)
-RECENT_QUESTION_LIMIT = 20
+RECENT_QUESTION_WINDOW = timedelta(days=14)
+RECENT_QUESTION_MIN_LIMIT = 20
+RECENT_QUESTION_ACTIVE_RATIO = 0.7
+WEIGHTED_CANDIDATE_LIMIT = 15
 
 
 def make_question_provider(session_factory: async_sessionmaker):
@@ -42,8 +45,22 @@ def make_question_provider(session_factory: async_sessionmaker):
         async with session_factory() as session:
             unique_player_ids = sorted({player_id for player_id in player_ids if player_id > 0})
             recent_ids: set[int] = set()
+            last_served_at_by_question: dict[int, datetime] = {}
+            history_loaded = False
             if unique_player_ids:
                 try:
+                    active_count = int(
+                        await session.scalar(
+                            select(func.count())
+                            .select_from(Question)
+                            .where(Question.is_active.is_(True))
+                        )
+                        or 0
+                    )
+                    recent_question_limit = max(
+                        RECENT_QUESTION_MIN_LIMIT,
+                        int(active_count * RECENT_QUESTION_ACTIVE_RATIO),
+                    )
                     latest_distinct = (
                         select(
                             ServedQuestion.user_id.label("user_id"),
@@ -70,16 +87,32 @@ def make_question_provider(session_factory: async_sessionmaker):
                         (
                             await session.execute(
                                 select(ranked.c.question_id).where(
-                                    ranked.c.recency_rank <= RECENT_QUESTION_LIMIT
+                                    ranked.c.recency_rank <= recent_question_limit
                                 )
                             )
                         )
                         .scalars()
                         .all()
                     )
+                    last_served_at_by_question = {
+                        question_id: last_served_at
+                        for question_id, last_served_at in (
+                            await session.execute(
+                                select(
+                                    ServedQuestion.question_id,
+                                    func.max(ServedQuestion.served_at).label("last_served_at"),
+                                )
+                                .where(ServedQuestion.user_id.in_(unique_player_ids))
+                                .group_by(ServedQuestion.question_id)
+                            )
+                        ).all()
+                    }
+                    history_loaded = True
                 except Exception:
                     logger.exception("failed to load recent served-question history")
                     await session.rollback()
+                    recent_ids = set()
+                    last_served_at_by_question = {}
 
             # 1v1 selection first honors both players' recent history and this
             # game's used IDs. If that pool is empty, drop recent history, then
@@ -95,15 +128,36 @@ def make_question_provider(session_factory: async_sessionmaker):
                 if frozen_exclusions in tried_exclusions:
                     continue
                 tried_exclusions.add(frozen_exclusions)
-                stmt = (
-                    select(Question)
-                    .where(Question.is_active.is_(True))
-                    .order_by(func.random())
-                    .limit(1)
-                )
+                stmt = select(Question).where(Question.is_active.is_(True))
                 if exclusions:
                     stmt = stmt.where(Question.id.not_in(exclusions))
-                question = (await session.execute(stmt)).scalar_one_or_none()
+                candidates = (await session.execute(stmt)).scalars().all()
+                if not candidates:
+                    continue
+
+                if history_loaded:
+                    never_seen = [
+                        candidate
+                        for candidate in candidates
+                        if candidate.id not in last_served_at_by_question
+                    ]
+                    if never_seen:
+                        # All never-seen questions have equal priority. Sample
+                        # the shortlist so large banks do not favor low IDs.
+                        shortlist = random.sample(
+                            never_seen,
+                            k=min(WEIGHTED_CANDIDATE_LIMIT, len(never_seen)),
+                        )
+                    else:
+                        shortlist = sorted(
+                            candidates,
+                            key=lambda candidate: last_served_at_by_question[candidate.id],
+                        )[:WEIGHTED_CANDIDATE_LIMIT]
+                    question = random.choice(shortlist)
+                else:
+                    # History is an optimization only. Preserve the old random
+                    # selection behavior if loading it failed.
+                    question = random.choice(candidates)
                 if question is not None:
                     break
 

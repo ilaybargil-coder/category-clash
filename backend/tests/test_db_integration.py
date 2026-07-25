@@ -1,6 +1,7 @@
 import asyncio
 import os
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import delete, func, select, text, update
@@ -191,7 +192,7 @@ async def test_practice_room_has_no_match_or_progression_writes(monkeypatch) -> 
     os.getenv("RUN_DB_INTEGRATION") != "1",
     reason="set RUN_DB_INTEGRATION=1 with local PostgreSQL running",
 )
-async def test_1v1_question_provider_excludes_recent_union_and_falls_back() -> None:
+async def test_question_provider_does_not_repeat_recent_question() -> None:
     token = uuid.uuid4().hex
     user_ids: list[int] = []
     question_ids: list[int] = []
@@ -212,24 +213,19 @@ async def test_1v1_question_provider_excludes_recent_union_and_falls_back() -> N
             ]
             questions = [
                 Question(text=f"recent-question-{token}-{number}", is_active=True)
-                for number in range(3)
+                for number in range(2)
             ]
             session.add_all([*users, *questions])
             await session.flush()
             user_ids = [user.id for user in users]
             question_ids = [question.id for question in questions]
-            session.add_all(
-                [
-                    ServedQuestion(user_id=user_ids[0], question_id=question_ids[0]),
-                    ServedQuestion(user_id=user_ids[1], question_id=question_ids[1]),
-                ]
-            )
+            session.add(ServedQuestion(user_id=user_ids[0], question_id=question_ids[0]))
             await session.commit()
 
         provider = make_question_provider(SessionLocal)
         fresh = await provider(set(), tuple(user_ids))
         assert fresh is not None
-        assert fresh.id == question_ids[2]
+        assert fresh.id == question_ids[1]
 
         async with SessionLocal() as session:
             recorded_for_fresh = await session.scalar(
@@ -241,24 +237,117 @@ async def test_1v1_question_provider_excludes_recent_union_and_falls_back() -> N
                 )
             )
         assert recorded_for_fresh == 2
-
-        # All active questions are now recent for at least one player, so the
-        # provider must relax recency and still return from the active pool.
-        recent_fallback = await provider(set(), tuple(user_ids))
-        assert recent_fallback is not None
-        assert recent_fallback.id in question_ids
-
-        # If same-game exclusions also cover the bank, the final full-active-
-        # pool fallback must likewise keep the match alive.
-        full_pool_fallback = await provider(set(question_ids), tuple(user_ids))
-        assert full_pool_fallback is not None
-        assert full_pool_fallback.id in question_ids
     finally:
         async with SessionLocal() as session:
             if question_ids:
                 await session.execute(delete(Question).where(Question.id.in_(question_ids)))
             if user_ids:
                 await session.execute(delete(User).where(User.id.in_(user_ids)))
+            if original_active_ids:
+                await session.execute(
+                    update(Question)
+                    .where(Question.id.in_(original_active_ids))
+                    .values(is_active=True)
+                )
+            await session.commit()
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    os.getenv("RUN_DB_INTEGRATION") != "1",
+    reason="set RUN_DB_INTEGRATION=1 with local PostgreSQL running",
+)
+async def test_question_provider_prefers_never_seen_question() -> None:
+    token = uuid.uuid4().hex
+    user_id: int | None = None
+    question_ids: list[int] = []
+    original_active_ids: list[int] = []
+
+    try:
+        async with SessionLocal() as session:
+            original_active_ids = list(
+                (await session.execute(select(Question.id).where(Question.is_active.is_(True))))
+                .scalars()
+                .all()
+            )
+            await session.execute(update(Question).values(is_active=False))
+
+            user = User(username=f"weighted-{token[:12]}", display_name="weighted")
+            questions = [
+                Question(text=f"weighted-question-{token}-{number}", is_active=True)
+                for number in range(2)
+            ]
+            session.add_all([user, *questions])
+            await session.flush()
+            user_id = user.id
+            question_ids = [question.id for question in questions]
+            session.add(
+                ServedQuestion(
+                    user_id=user_id,
+                    question_id=question_ids[0],
+                    served_at=datetime.now(timezone.utc) - timedelta(days=15),
+                )
+            )
+            await session.commit()
+
+        provider = make_question_provider(SessionLocal)
+        question = await provider(set(), (user_id,))
+        assert question is not None
+        assert question.id == question_ids[1]
+    finally:
+        async with SessionLocal() as session:
+            if question_ids:
+                await session.execute(delete(Question).where(Question.id.in_(question_ids)))
+            if user_id is not None:
+                await session.execute(delete(User).where(User.id == user_id))
+            if original_active_ids:
+                await session.execute(
+                    update(Question)
+                    .where(Question.id.in_(original_active_ids))
+                    .values(is_active=True)
+                )
+            await session.commit()
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    os.getenv("RUN_DB_INTEGRATION") != "1",
+    reason="set RUN_DB_INTEGRATION=1 with local PostgreSQL running",
+)
+async def test_question_provider_falls_back_when_player_exhausted_bank() -> None:
+    token = uuid.uuid4().hex
+    user_id: int | None = None
+    question_id: int | None = None
+    original_active_ids: list[int] = []
+
+    try:
+        async with SessionLocal() as session:
+            original_active_ids = list(
+                (await session.execute(select(Question.id).where(Question.is_active.is_(True))))
+                .scalars()
+                .all()
+            )
+            await session.execute(update(Question).values(is_active=False))
+
+            user = User(username=f"fallback-{token[:12]}", display_name="fallback")
+            question = Question(text=f"fallback-question-{token}", is_active=True)
+            session.add_all([user, question])
+            await session.flush()
+            user_id = user.id
+            question_id = question.id
+            session.add(ServedQuestion(user_id=user_id, question_id=question_id))
+            await session.commit()
+
+        provider = make_question_provider(SessionLocal)
+        fallback = await provider({question_id}, (user_id,))
+        assert fallback is not None
+        assert fallback.id == question_id
+    finally:
+        async with SessionLocal() as session:
+            if question_id is not None:
+                await session.execute(delete(Question).where(Question.id == question_id))
+            if user_id is not None:
+                await session.execute(delete(User).where(User.id == user_id))
             if original_active_ids:
                 await session.execute(
                     update(Question)
