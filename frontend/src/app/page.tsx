@@ -330,6 +330,7 @@ function GameActions({ user }: { user: SessionUser }) {
         <GameModeCard icon={<AppIcon name="new-game" className="h-6 w-6" />} label="מול חבר" title="משחק חדש" description="פתחו חדר פרטי והזמינו חבר לקרב בזמן אמת." action={creating ? "פותחים…" : "פתיחת חדר"} onClick={() => void createGame()} primary disabled={creating} />
         <GameModeCard icon={<AppIcon name="daily" className="h-6 w-6" />} label="פעם ביום" title="האתגר היומי" description="אותה קטגוריה לכולם. כמה גבוה תגיעו היום?" action="לאתגר היומי" onClick={() => router.push("/daily")} />
         <GameModeCard icon={<TargetIcon className="h-6 w-6" />} label="אימון חופשי" title="משחק יחיד" description="חדדו מהירות וגלו תשובות חדשות בלי לחץ." action="מתחילים להתאמן" onClick={() => router.push("/solo")} />
+        <GameModeCard icon={<AppIcon name="list" className="h-6 w-6" />} label="סקר הקהל" title="שאלנו 100 אנשים" description="נחשו את התשובות הכי נפוצות" action="ללוח הסקר" onClick={() => router.push("/survey")} />
         <GameModeCard icon={<AppIcon name="random" className="h-6 w-6" />} label="אימון 1 על 1" title="חדר תרגול" description="חוו את כל מהלך החדר מול יריב וירטואלי שהתור שלו נגמר במהירות." action={creatingPractice ? "פותחים…" : "חדר תרגול — שחקו לבד מול בובה"} onClick={() => void createPracticeGame()} disabled={creatingPractice} />
       </section>
       <section className="join-room-panel surface-panel">

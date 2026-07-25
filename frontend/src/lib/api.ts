@@ -134,6 +134,21 @@ export interface SoloReveal {
   total_answers: number;
 }
 
+export interface SurveyQuestion {
+  id: number;
+  text: string;
+  slot_count: number;
+  max_points: number;
+}
+
+export interface SurveyGuessResult {
+  matched: boolean;
+  slot_index: number | null;
+  canonical: string | null;
+  points: number;
+  already_revealed: boolean;
+}
+
 export type FriendRequestResult =
   | { status: "PENDING"; request_id: number }
   | {
@@ -271,6 +286,21 @@ export function nextSoloQuestion(soloId: string) {
 
 export function endSolo(soloId: string) {
   return request<{ ended: boolean }>(`/api/solo/${soloId}`, { method: "DELETE" });
+}
+
+export function getSurveyQuestions(): Promise<SurveyQuestion[]> {
+  return request<SurveyQuestion[]>("/api/survey/questions");
+}
+
+export function submitSurveyGuess(
+  id: number,
+  text: string,
+  revealed: number[]
+): Promise<SurveyGuessResult> {
+  return request<SurveyGuessResult>(`/api/survey/questions/${id}/guess`, {
+    method: "POST",
+    body: JSON.stringify({ text, revealed }),
+  });
 }
 
 export function fetchRoom(code: string) {
