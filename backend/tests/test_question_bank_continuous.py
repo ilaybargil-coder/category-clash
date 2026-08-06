@@ -1,7 +1,11 @@
 """Regression tests for human-reviewed continuous curation batches."""
 
 from app.game.validator import AnswerStatus, RoundValidator, build_question_index
-from app.question_bank_continuous import CURATED_ANSWER_ADDITIONS, CURATION_SOURCES
+from app.question_bank_continuous import (
+    CURATED_ANSWER_ADDITIONS,
+    CURATION_RESEARCH_TRAIL,
+    CURATION_SOURCES,
+)
 from app.seed import QUESTIONS
 
 
@@ -25,6 +29,22 @@ def test_every_continuously_curated_question_has_sources():
     assert all(CURATION_SOURCES[question] for question in CURATED_ANSWER_ADDITIONS)
 
 
+def test_every_continuously_added_canonical_has_a_research_record():
+    assert set(CURATED_ANSWER_ADDITIONS) - {"כתבו שמות של קינוחים"} <= set(CURATION_RESEARCH_TRAIL)
+    for question, additions in CURATED_ANSWER_ADDITIONS.items():
+        if question == "כתבו שמות של קינוחים":
+            continue
+        records = CURATION_RESEARCH_TRAIL[question]
+        recorded = {record["target_canonical"] for record in records}
+        assert {canonical for canonical, _aliases, _group in additions} <= recorded
+        assert all(
+            record["source_url"].startswith("https://")
+            and record["retrieved_on"]
+            and record["reason"]
+            for record in records
+        )
+
+
 def test_mille_feuille_spellings_are_accepted():
     for submitted in ("מילפיי", "מילפה", "מיל פיי", "קרמשניט"):
         result = _validator("כתבו שמות של קינוחים").check(submitted)
@@ -46,3 +66,31 @@ def test_unique_prefix_completion_stays_question_scoped():
     assert result.status == AnswerStatus.VALID
     assert result.entry is not None
     assert result.entry.canonical == "מילפיי"
+
+
+def test_new_israeli_standup_names_and_english_variants_are_accepted():
+    for submitted, canonical in (
+        ("אסף מור יוסף", "אסף מור יוסף"),
+        ("Asaf Mor Yosef", "אסף מור יוסף"),
+        ("אלכסנדרה הלוי", "אלכסנדרה הלוי"),
+        ("Alexandra HaLevy", "אלכסנדרה הלוי"),
+        ("מרינה אקילוב", "מרינה אקילוב"),
+    ):
+        result = _validator("כתבו שמות של סטנדאפיסטים ישראליים").check(submitted)
+        assert result.status == AnswerStatus.VALID
+        assert result.entry is not None
+        assert result.entry.canonical == canonical
+
+
+def test_new_beach_gear_and_common_variants_are_accepted():
+    for submitted, canonical in (
+        ("עגלת חוף", "עגלת חוף"),
+        ("עגלת ים", "עגלת חוף"),
+        ("נעלי ים", "נעלי מים"),
+        ("ספריי נגד יתושים", "דוחה יתושים"),
+        ("בקבוק רב פעמי", "מים"),
+    ):
+        result = _validator("כתבו דברים שלוקחים לים").check(submitted)
+        assert result.status == AnswerStatus.VALID
+        assert result.entry is not None
+        assert result.entry.canonical == canonical

@@ -86,6 +86,37 @@ CURATED_ANSWER_ADDITIONS: dict[str, list[tuple[str, list[str], str | None]]] = {
         ("סנדיי", ["סאנדיי", "גלידת סנדיי", "sundae"], None),
         ("מרציפן", ["מרצפן"], None),
     ],
+    # Policy (2026-08-03): accept Israeli performers with an advertised stand-up
+    # show.  Do not add actors or comic entertainers solely for a humorous role.
+    "כתבו שמות של סטנדאפיסטים ישראליים": [
+        ("אסף מור יוסף", ["Asaf Mor Yosef"], None),
+        ("גיורא זינגר", ["Giora Zinger"], None),
+        ("ליטל שוורץ", ["Lital Schwartz"], None),
+        ("דניאל סטיופין", [], None),
+        ("אורי ברויר", [], None),
+        ("אלכסנדרה הלוי", ["Alexandra HaLevy"], None),
+        ("דניאל כהן", [], None),
+        ("רוני ששון", [], None),
+        ("נופר סויסה", [], None),
+        ("מוחמד נעמה", [], None),
+        ("אורן זוזל", [], None),
+        ("עידן בן דוד", [], None),
+        ("מני מלכה", [], None),
+        ("ליאור דובדבני", [], None),
+        ("נחום דידי", [], None),
+        ("אלדד שטרית", [], None),
+        ("קארין פז", [], None),
+        ("מרינה אקילוב", [], None),
+    ],
+    # Policy (2026-08-03): accept portable, ordinary beach or water-safety gear.
+    # Exclude fixed beach infrastructure, a general activity, and wildlife.
+    "כתבו דברים שלוקחים לים": [
+        ("עגלת חוף", ["עגלת ים", "beach wagon"], None),
+        ("נעלי מים", ["נעלי ים", "water shoes"], None),
+        ("משרוקית", ["whistle"], None),
+        ("דוחה יתושים", ["ספריי נגד יתושים", "תרסיס נגד יתושים"], None),
+        ("שקית רב-פעמית", ["תיק רב פעמי", "reusable bag"], None),
+    ],
 }
 
 
@@ -102,6 +133,9 @@ CURATED_ALIAS_ADDITIONS: dict[str, dict[str, list[str]]] = {
         "בקלאווה": ["בקלווה", "בקלוואה"],
         "כנאפה": ["קנאפה", "כנאפי"],
     },
+    "כתבו דברים שלוקחים לים": {
+        "מים": ["בקבוק רב פעמי"],
+    },
 }
 
 
@@ -110,5 +144,164 @@ CURATION_SOURCES: dict[str, list[str]] = {
         "https://www.britannica.com/topic/pastry",
         "https://en.wikipedia.org/wiki/List_of_desserts",
         "https://en.wikipedia.org/wiki/List_of_pastries",
+    ],
+    "כתבו שמות של סטנדאפיסטים ישראליים": [
+        "https://live.tickchak.co.il/standup/artists",
+        "https://www.comedybar.co.il/artists",
+        "https://www.zappa-club.co.il/artist/stand-up/",
+        "https://www.ticketmaster.co.il/performance/OOB01/001/ALL/iw",
+    ],
+    "כתבו דברים שלוקחים לים": [
+        "https://www.weather.gov/tae/ripcurrentawareness",
+        "https://www.nps.gov/articles/protect-yourself-and-the-ocean.htm",
+        "https://www.rei.com/learn/expert-advice/beach-checklist.html",
+    ],
+}
+
+
+# Every web-researched candidate is retained with a source, date, and concise
+# inclusion reason so a reviewer can re-check the curation decision.
+CURATION_RESEARCH_TRAIL: dict[str, list[dict[str, str]]] = {
+    "כתבו שמות של סטנדאפיסטים ישראליים": [
+        {
+            "target_canonical": "אסף מור יוסף",
+            "source_url": "https://www.zappa-club.co.il/artist/%D7%90%D7%A1%D7%A3-%D7%9E%D7%95%D7%A8-%D7%99%D7%95%D7%A1%D7%A3/",
+            "retrieved_on": "2026-08-03",
+            "reason": "Zappa describes him as an Israeli stand-up comedian.",
+        },
+        {
+            "target_canonical": "גיורא זינגר",
+            "source_url": "https://www.zappa-club.co.il/artist/%D7%92%D7%99%D7%95%D7%A8%D7%90-%D7%96%D7%99%D7%A0%D7%92%D7%A8/",
+            "retrieved_on": "2026-08-03",
+            "reason": "Zappa biography documents his active stand-up career.",
+        },
+        {
+            "target_canonical": "ליטל שוורץ",
+            "source_url": "https://www.zappa-club.co.il/artist/%D7%9C%D7%99%D7%98%D7%9C%D7%A9%D7%95%D7%95%D7%A8%D7%A5/",
+            "retrieved_on": "2026-08-03",
+            "reason": "Zappa lists her current Israeli comedy performance.",
+        },
+        {
+            "target_canonical": "דניאל סטיופין",
+            "source_url": "https://www.zappa-club.co.il/artist/stand-up/",
+            "retrieved_on": "2026-08-03",
+            "reason": "Zappa advertises his stand-up show in its stand-up category.",
+        },
+        {
+            "target_canonical": "אורי ברויר",
+            "source_url": "https://www.zappa-club.co.il/artist/stand-up/",
+            "retrieved_on": "2026-08-03",
+            "reason": "Zappa advertises his stand-up show in its stand-up category.",
+        },
+        {
+            "target_canonical": "אלכסנדרה הלוי",
+            "source_url": "https://www.ticketmaster.co.il/performance/OOB01/001/ALL/iw",
+            "retrieved_on": "2026-08-03",
+            "reason": "Ticketmaster identifies her as an Israeli stand-up comedian.",
+        },
+        {
+            "target_canonical": "דניאל כהן",
+            "source_url": "https://www.comedybar.co.il/artists",
+            "retrieved_on": "2026-08-03",
+            "reason": "Comedybar lists him in its stand-up artists roster.",
+        },
+        {
+            "target_canonical": "רוני ששון",
+            "source_url": "https://www.comedybar.co.il/artists",
+            "retrieved_on": "2026-08-03",
+            "reason": "Comedybar lists him as a stand-up performer.",
+        },
+        {
+            "target_canonical": "נופר סויסה",
+            "source_url": "https://www.comedybar.co.il/artists",
+            "retrieved_on": "2026-08-03",
+            "reason": "Comedybar lists her as a stand-up performer.",
+        },
+        {
+            "target_canonical": "מוחמד נעמה",
+            "source_url": "https://www.comedybar.co.il/artists",
+            "retrieved_on": "2026-08-03",
+            "reason": "Comedybar lists him in its stand-up artists roster.",
+        },
+        {
+            "target_canonical": "אורן זוזל",
+            "source_url": "https://www.comedybar.co.il/artists",
+            "retrieved_on": "2026-08-03",
+            "reason": "Comedybar lists him as a stand-up performer.",
+        },
+        {
+            "target_canonical": "עידן בן דוד",
+            "source_url": "https://www.comedybar.co.il/artists",
+            "retrieved_on": "2026-08-03",
+            "reason": "Comedybar lists him in its stand-up artists roster.",
+        },
+        {
+            "target_canonical": "מני מלכה",
+            "source_url": "https://www.comedybar.co.il/artists",
+            "retrieved_on": "2026-08-03",
+            "reason": "Comedybar calls him a stand-up performer.",
+        },
+        {
+            "target_canonical": "ליאור דובדבני",
+            "source_url": "https://www.comedybar.co.il/artists",
+            "retrieved_on": "2026-08-03",
+            "reason": "Comedybar lists his stand-up appearance.",
+        },
+        {
+            "target_canonical": "נחום דידי",
+            "source_url": "https://www.comedybar.co.il/artists",
+            "retrieved_on": "2026-08-03",
+            "reason": "Comedybar includes his stand-up act in the roster.",
+        },
+        {
+            "target_canonical": "אלדד שטרית",
+            "source_url": "https://www.comedybar.co.il/artists",
+            "retrieved_on": "2026-08-03",
+            "reason": "Comedybar lists his stand-up performance.",
+        },
+        {
+            "target_canonical": "קארין פז",
+            "source_url": "https://www.comedybar.co.il/artists",
+            "retrieved_on": "2026-08-03",
+            "reason": "Comedybar lists her in its stand-up artists roster.",
+        },
+        {
+            "target_canonical": "מרינה אקילוב",
+            "source_url": "https://www.comedybar.co.il/artists",
+            "retrieved_on": "2026-08-03",
+            "reason": "Comedybar identifies her as a stand-up comedian.",
+        },
+    ],
+    "כתבו דברים שלוקחים לים": [
+        {
+            "target_canonical": "עגלת חוף",
+            "source_url": "https://www.rei.com/learn/expert-advice/beach-checklist.html",
+            "retrieved_on": "2026-08-03",
+            "reason": "The broad beach checklist includes a beach wagon.",
+        },
+        {
+            "target_canonical": "נעלי מים",
+            "source_url": "https://www.rei.com/learn/expert-advice/beach-checklist.html",
+            "retrieved_on": "2026-08-03",
+            "reason": "The broad beach checklist includes water shoes.",
+        },
+        {
+            "target_canonical": "משרוקית",
+            "source_url": "https://www.weather.gov/media/safety/rip/beachbaysafe_guide_v3d_wave.pdf",
+            "retrieved_on": "2026-08-03",
+            "reason": "NOAA's beach packing guide includes a whistle.",
+        },
+        {
+            "target_canonical": "דוחה יתושים",
+            "source_url": "https://www.nps.gov/pais/learn/kidsyouth/upload/PAIS_Junior-Ranger_508.pdf",
+            "retrieved_on": "2026-08-03",
+            "reason": "National Park Service beach-safety guidance recommends insect repellent.",
+        },
+        {
+            "target_canonical": "שקית רב-פעמית",
+            "source_url": "https://www.weather.gov/media/safety/rip/beachbaysafe_guide_v3d_wave.pdf",
+            "retrieved_on": "2026-08-03",
+            "reason": "NOAA's beach packing guide includes a reusable bag.",
+        },
     ],
 }

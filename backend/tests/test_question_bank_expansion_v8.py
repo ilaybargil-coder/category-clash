@@ -25,7 +25,11 @@ def comedian_validator() -> RoundValidator:
 
 def test_comedians_question_is_present_with_verified_density_and_sources():
     assert COMEDIANS_QUESTION_TEXT in BY_QUESTION
-    assert len(BY_QUESTION[COMEDIANS_QUESTION_TEXT]["answers"]) == 30
+    # Later curated batches may safely deepen this open category; V8 guarantees
+    # the sourced baseline rather than an upper bound on the live bank.
+    assert len(BY_QUESTION[COMEDIANS_QUESTION_TEXT]["answers"]) >= len(
+        EXPANSION_V8[COMEDIANS_QUESTION_TEXT]
+    )
     assert set(EXPANSION_V8) == set(CURATION_SOURCES) == {COMEDIANS_QUESTION_TEXT}
     assert len(CURATION_SOURCES[COMEDIANS_QUESTION_TEXT]) >= 2
 
