@@ -65,6 +65,11 @@ from .question_bank_expansion_v9 import (
 )
 from .question_bank_expansion_v10 import NEW_QUESTIONS_V10
 from .question_bank_expansion_v11 import NEW_QUESTIONS_V11
+from .question_bank_expansion_v12 import NEW_QUESTIONS_V12
+from .question_bank_expansion_v13 import NEW_QUESTIONS_V13
+from .question_bank_expansion_v14 import NEW_QUESTIONS_V14
+from .question_bank_expansion_v15 import NEW_QUESTIONS_V15
+from .question_bank_expansion_v16 import NEW_QUESTIONS_V16
 
 DEACTIVATED_QUESTION_TEXTS = [
     "כתבו שמות של אותיות באלף-בית העברי",
@@ -273,9 +278,61 @@ EUROPE_COUNTRY_CANONICALS = {
 }
 EUROPE_ALLOWED_CANONICALS = EUROPE_COUNTRY_CANONICALS | {"טורקיה", "קוסובו"}
 
+
+def _adapt_answer_dict_questions(questions: list[dict]) -> list[dict]:
+    """Convert answer dictionaries to the seed's regular tuple contract."""
+    return [
+        {
+            "text": question["text"],
+            "answers": [
+                (answer["canonical"], list(answer["aliases"]), None)
+                for answer in question["answers"]
+            ],
+        }
+        for question in questions
+    ]
+
+
+def _adapt_canonical_question_map(questions: dict[str, dict]) -> list[dict]:
+    """Convert canonical-answer maps to regular seed question dictionaries."""
+    return [
+        {
+            "text": question["question"],
+            "answers": [
+                (
+                    canonical,
+                    [form for form in question["accepted_forms"][canonical] if form != canonical],
+                    None,
+                )
+                for canonical in question["canonical_answers"]
+            ],
+        }
+        for question in questions.values()
+    ]
+
+
+def _adapt_answer_tuple_questions(questions: list[dict]) -> list[dict]:
+    """Copy tuple-based batches into the seed's canonical question shape."""
+    return [
+        {
+            "text": question["text"],
+            "answers": [
+                (canonical, list(aliases), group)
+                for canonical, aliases, group in question["answers"]
+            ],
+        }
+        for question in questions
+    ]
+
+
 QUESTIONS.extend(ADDITIONAL_QUESTIONS)
 QUESTIONS.extend(NEW_QUESTIONS_V10)
 QUESTIONS.extend(NEW_QUESTIONS_V11)
+QUESTIONS.extend(_adapt_answer_dict_questions(NEW_QUESTIONS_V12))
+QUESTIONS.extend(_adapt_canonical_question_map(NEW_QUESTIONS_V13))
+QUESTIONS.extend(_adapt_answer_tuple_questions(NEW_QUESTIONS_V14))
+QUESTIONS.extend(_adapt_answer_tuple_questions(NEW_QUESTIONS_V15))
+QUESTIONS.extend(_adapt_answer_tuple_questions(NEW_QUESTIONS_V16))
 
 for question in QUESTIONS:
     # Europe now owns its complete 44-state core plus two documented legacy

@@ -629,19 +629,19 @@ NEW_QUESTIONS_V12: list[dict] = [
 
 
 QUESTION_SOURCES_V12: dict[str, list[str]] = {
-    "v12_bachelors_fridge": [
+    "כתבו דברים שיש במקרר של רווק": [
         "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
         "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety",
     ],
-    "v12_worst_gifts": [
+    "כתבו את המתנות הכי גרועות": [
         "https://www.britannica.com/topic/gift-exchange",
         "https://www.psychologytoday.com/us/basics/generosity",
     ],
-    "v12_intimate_body_part_nicknames": [
+    "כתבו כינויים לאיברי גוף אינטימיים": [
         "https://hebrew-academy.org.il/",
         "https://www.plannedparenthood.org/learn/health-and-wellness/sexual-and-reproductive-anatomy",
     ],
-    "v12_hidden_from_parents": [
+    "כתבו דברים שאנשים מסתירים מההורים": [
         "https://www.psychologytoday.com/us/basics/privacy",
         "https://www.britannica.com/science/family-kinship",
     ],
@@ -668,31 +668,31 @@ def _policy(
 
 
 QUESTION_POLICIES_V12: dict[str, dict[str, str | list[str]]] = {
-    "v12_bachelors_fridge": _policy(
+    "כתבו דברים שיש במקרר של רווק": _policy(
         "Bachelor-fridge stereotypes: drinks, condiments, produce, leftovers, takeaway, family food, expired food, and odd chilled objects.",
         ["ארוחה משפחתית טרייה לשמונה", "מקרר תצוגה בחנות", "אדם חי"],
         "Distinct foods, drinks, leftovers, containers, and comic non-food objects score once.",
-        QUESTION_SOURCES_V12["v12_bachelors_fridge"],
+        QUESTION_SOURCES_V12["כתבו דברים שיש במקרר של רווק"],
         brands="Generic foods score; familiar Israeli product names score when used as the item name.",
     ),
-    "v12_worst_gifts": _policy(
+    "כתבו את המתנות הכי גרועות": _policy(
         "Insulting, useless, expired, awkward, recycled, mismatched, generic, or inappropriately intimate gifts.",
         ["מתנה רצויה שנבחרה מראש", "כסף בסכום נדיב", "חוויה שהמקבל ביקש"],
         "Distinct gift types and meaningfully different bad variants score separately.",
-        QUESTION_SOURCES_V12["v12_worst_gifts"],
+        QUESTION_SOURCES_V12["כתבו את המתנות הכי גרועות"],
     ),
-    "v12_intimate_body_part_nicknames": _policy(
+    "כתבו כינויים לאיברי גוף אינטימיים": _policy(
         "Hebrew slang, anatomical terms, loanwords, euphemisms, and playful metaphors for consenting adults' intimate body parts.",
         ["כינוי גזעני", "איבר של קטין", "תיאור של כפייה מינית"],
         "A distinct nickname scores once; close spelling and number variants are aliases.",
-        QUESTION_SOURCES_V12["v12_intimate_body_part_nicknames"],
+        QUESTION_SOURCES_V12["כתבו כינויים לאיברי גוף אינטימיים"],
         brands="Brand names score only when genuinely used as a generic nickname.",
     ),
-    "v12_hidden_from_parents": _policy(
+    "כתבו דברים שאנשים מסתירים מההורים": _policy(
         "Concrete adult objects, habits, relationships, purchases, mishaps, records, plans, and personal matters commonly concealed from parents.",
         ["מתנת הפתעה להורים", "מידע רפואי של אדם אחר", "פשע אלים"],
         "Each distinct hidden object, event, relationship, record, or plan scores once.",
-        QUESTION_SOURCES_V12["v12_hidden_from_parents"],
+        QUESTION_SOURCES_V12["כתבו דברים שאנשים מסתירים מההורים"],
     ),
 }
 

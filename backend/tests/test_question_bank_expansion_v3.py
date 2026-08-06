@@ -8,6 +8,11 @@ from app.question_bank_expansion_v3 import (
 )
 from app.question_bank_expansion_v10 import QUESTION_SOURCES_V10
 from app.question_bank_expansion_v11 import QUESTION_SOURCES_V11
+from app.question_bank_expansion_v12 import QUESTION_SOURCES_V12
+from app.question_bank_expansion_v13 import QUESTION_SOURCES_V13
+from app.question_bank_expansion_v14 import QUESTION_SOURCES_V14
+from app.question_bank_expansion_v15 import QUESTION_SOURCES_V15
+from app.question_bank_expansion_v16 import QUESTION_SOURCES_V16
 from app.seed import DEACTIVATED_QUESTION_TEXTS, QUESTIONS
 
 BY_QUESTION = {question["text"]: question for question in QUESTIONS}
@@ -38,11 +43,21 @@ def test_every_question_was_reviewed_and_has_sources():
         | set(ANSWER_ALIAS_ADDITIONS_V3)
         | set(QUESTION_SOURCES_V10)
         | set(QUESTION_SOURCES_V11)
+        | set(QUESTION_SOURCES_V12)
+        | set(QUESTION_SOURCES_V13)
+        | set(QUESTION_SOURCES_V14)
+        | set(QUESTION_SOURCES_V15)
+        | set(QUESTION_SOURCES_V16)
     )
     all_sources = {
         **QUESTION_EXPANSION_SOURCES_V3,
         **QUESTION_SOURCES_V10,
         **QUESTION_SOURCES_V11,
+        **QUESTION_SOURCES_V12,
+        **QUESTION_SOURCES_V13,
+        **QUESTION_SOURCES_V14,
+        **QUESTION_SOURCES_V15,
+        **QUESTION_SOURCES_V16,
     }
     assert question_names <= reviewed
     active_source_names = set(all_sources) - set(DEACTIVATED_QUESTION_TEXTS)
