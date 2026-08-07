@@ -4,6 +4,7 @@ Run with:  python -m app.seed
 """
 
 import asyncio
+import logging
 
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -12,6 +13,7 @@ from .auth import hash_password
 from .db import SessionLocal
 from .models import AnswerAlias, ApprovedAnswer, Question, User
 from .question_bank import ADDITIONAL_QUESTIONS
+from .question_bank_aliases_a import ALIAS_ADDITIONS_A
 from .question_bank_continuous import CURATED_ALIAS_ADDITIONS, CURATED_ANSWER_ADDITIONS
 from .question_bank_corrections_claude import QUESTION_CORRECTIONS, apply_corrections
 from .question_bank_enrichment import QUESTION_ENRICHMENTS
@@ -121,6 +123,8 @@ for v9_question_text, v9_sources in CURATION_SOURCES_V9.items():
     QUESTION_EXPANSION_SOURCES_V3.setdefault(v9_question_text, v9_sources)
 
 DEMO_PASSWORD = "demo1234"
+
+logger = logging.getLogger(__name__)
 
 DEMO_USERS = []
 
@@ -5001,6 +5005,28 @@ for question_text, additions in TARGETED_QUESTION_ENRICHMENTS.items():
             copied_aliases = [alias for alias in aliases if alias != canonical]
             targeted_questions[question_text]["answers"].append((canonical, copied_aliases, group))
             answers_by_canonical[canonical] = copied_aliases
+            continue
+        for alias in aliases:
+            if alias != canonical and alias not in target:
+                target.append(alias)
+
+questions_by_text = {question["text"]: question for question in QUESTIONS}
+for question_text, additions in ALIAS_ADDITIONS_A.items():
+    question = questions_by_text.get(question_text)
+    if question is None:
+        logger.warning("Alias additions target missing question %r", question_text)
+        continue
+    answers_by_canonical = {
+        canonical: aliases for canonical, aliases, _group in question["answers"]
+    }
+    for canonical, aliases in additions:
+        target = answers_by_canonical.get(canonical)
+        if target is None:
+            logger.warning(
+                "Alias additions target missing answer %r in question %r",
+                canonical,
+                question_text,
+            )
             continue
         for alias in aliases:
             if alias != canonical and alias not in target:
