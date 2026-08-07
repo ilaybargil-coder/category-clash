@@ -14,6 +14,9 @@ from .db import SessionLocal
 from .models import AnswerAlias, ApprovedAnswer, Question, User
 from .question_bank import ADDITIONAL_QUESTIONS
 from .question_bank_aliases_a import ALIAS_ADDITIONS_A
+from .question_bank_aliases_b import ALIAS_ADDITIONS_B
+from .question_bank_aliases_c import ALIAS_ADDITIONS_C
+from .question_bank_answers_d import NEW_ANSWERS_D
 from .question_bank_continuous import CURATED_ALIAS_ADDITIONS, CURATED_ANSWER_ADDITIONS
 from .question_bank_corrections_claude import QUESTION_CORRECTIONS, apply_corrections
 from .question_bank_enrichment import QUESTION_ENRICHMENTS
@@ -5010,27 +5013,59 @@ for question_text, additions in TARGETED_QUESTION_ENRICHMENTS.items():
             if alias != canonical and alias not in target:
                 target.append(alias)
 
-questions_by_text = {question["text"]: question for question in QUESTIONS}
-for question_text, additions in ALIAS_ADDITIONS_A.items():
-    question = questions_by_text.get(question_text)
-    if question is None:
-        logger.warning("Alias additions target missing question %r", question_text)
-        continue
+new_answers_questions = {
+    question["text"]: question for question in QUESTIONS if question["text"] in NEW_ANSWERS_D
+}
+if new_answers_questions.keys() != NEW_ANSWERS_D.keys():
+    missing = NEW_ANSWERS_D.keys() - new_answers_questions.keys()
+    raise ValueError(f"New-answer target questions are missing: {sorted(missing)!r}")
+
+for question_text, additions in NEW_ANSWERS_D.items():
     answers_by_canonical = {
-        canonical: aliases for canonical, aliases, _group in question["answers"]
+        canonical: aliases
+        for canonical, aliases, _group in new_answers_questions[question_text]["answers"]
     }
-    for canonical, aliases in additions:
+    for canonical, aliases, group in additions:
         target = answers_by_canonical.get(canonical)
         if target is None:
-            logger.warning(
-                "Alias additions target missing answer %r in question %r",
-                canonical,
-                question_text,
+            copied_aliases = [alias for alias in aliases if alias != canonical]
+            new_answers_questions[question_text]["answers"].append(
+                (canonical, copied_aliases, group)
             )
+            answers_by_canonical[canonical] = copied_aliases
             continue
         for alias in aliases:
             if alias != canonical and alias not in target:
                 target.append(alias)
+
+questions_by_text = {question["text"]: question for question in QUESTIONS}
+ALIAS_ADDITION_EXCLUSIONS = {
+    ("כתבו שמות של פריטי לבוש", "וסט", "אפודה"),
+    ("כתבו דברים שאפשר למצוא בחדר אמבטיה", "מקלחת", "דוש"),
+}
+for alias_additions in (ALIAS_ADDITIONS_A, ALIAS_ADDITIONS_B, ALIAS_ADDITIONS_C):
+    for question_text, additions in alias_additions.items():
+        question = questions_by_text.get(question_text)
+        if question is None:
+            logger.warning("Alias additions target missing question %r", question_text)
+            continue
+        answers_by_canonical = {
+            canonical: aliases for canonical, aliases, _group in question["answers"]
+        }
+        for canonical, aliases in additions:
+            target = answers_by_canonical.get(canonical)
+            if target is None:
+                logger.warning(
+                    "Alias additions target missing answer %r in question %r",
+                    canonical,
+                    question_text,
+                )
+                continue
+            for alias in aliases:
+                if (question_text, canonical, alias) in ALIAS_ADDITION_EXCLUSIONS:
+                    continue
+                if alias != canonical and alias not in target:
+                    target.append(alias)
 
 
 LEGACY_CANONICAL_RENAMES: dict[str, dict[str, str]] = {
