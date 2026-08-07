@@ -106,8 +106,9 @@ def test_incomplete_closed_set_loses_completeness_points_proportionally():
 
 def test_every_closed_registry_key_is_an_active_question_text():
     question_texts = {question["text"] for question in QUESTIONS}
+    unrecognized_registry_keys = set(CLOSED_QUESTION_EXPECTED_SIZES) - question_texts
 
-    assert set(CLOSED_QUESTION_EXPECTED_SIZES) <= question_texts
+    assert not unrecognized_registry_keys
 
 
 def test_minimum_gate_returns_exact_failing_set_worst_first():

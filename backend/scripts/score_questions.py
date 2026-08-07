@@ -42,6 +42,10 @@ CLOSED_QUESTION_EXPECTED_SIZES: dict[str, int] = {
     "כתבו שמות של מדינות בארצות הברית": 50,
     "כתבו שמות של מדינות באפריקה": 54,
     "כתבו שמות של מדינות באירופה": 46,
+    # 68 = 51 LA28 disciplines, Paris 2024 breaking, and 16 Milano Cortina disciplines.
+    "כתבו שמות של ענפי ספורט אולימפיים": 68,
+    # The FCI's March 2026 authoritative registry recognizes 364 dog breeds.
+    "כתבו שמות של גזעי כלבים": 364,
 }
 
 # Explicit open-ended constructions win over focused markers. This matters for
