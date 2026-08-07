@@ -1,3 +1,5 @@
+import pytest
+
 from app.seed import QUESTIONS
 from scripts.score_questions import (
     CLOSED_QUESTION_EXPECTED_SIZES,
@@ -104,11 +106,11 @@ def test_incomplete_closed_set_loses_completeness_points_proportionally():
     assert result["breakdown"]["canonical_target"] == 46
 
 
-def test_every_closed_registry_key_is_an_active_question_text():
+@pytest.mark.parametrize("registry_key", CLOSED_QUESTION_EXPECTED_SIZES)
+def test_every_closed_registry_key_is_an_active_question_text(registry_key):
     question_texts = {question["text"] for question in QUESTIONS}
-    unrecognized_registry_keys = set(CLOSED_QUESTION_EXPECTED_SIZES) - question_texts
 
-    assert not unrecognized_registry_keys
+    assert registry_key in question_texts
 
 
 def test_minimum_gate_returns_exact_failing_set_worst_first():

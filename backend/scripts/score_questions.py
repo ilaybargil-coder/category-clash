@@ -36,12 +36,18 @@ ALIAS_RICHNESS_TARGET = 2.2
 CLOSED_QUESTION_EXPECTED_SIZES: dict[str, int] = {
     "כתבו שמות של ערי בירה בעולם": 205,
     "כתבו שמות של ערים בישראל": 82,
+    # 100 covers the practical livestock, farmed wildlife, aquaculture, and working-animal set.
+    "כתבו שמות של חיות משק וחווה": 100,
     "כתבו שמות של מדינות באסיה": 50,
     "כתבו שמות של גרמי שמיים במערכת השמש": 130,
     "כתבו שמות של סטנדאפיסטים ישראליים": 30,
     "כתבו שמות של מדינות בארצות הברית": 50,
     "כתבו שמות של מדינות באפריקה": 54,
     "כתבו שמות של מדינות באירופה": 46,
+    # 80 covers the plausible Hebrew vocabulary of tropical and subtropical fruits.
+    "כתבו שמות של פירות טרופיים": 80,
+    # 80 covers green vegetables, leafy greens, herbs, sprouts, and specialty produce.
+    "כתבו שמות של ירקות ירוקים": 80,
     # 68 = 51 LA28 disciplines, Paris 2024 breaking, and 16 Milano Cortina disciplines.
     "כתבו שמות של ענפי ספורט אולימפיים": 68,
     # The FCI's March 2026 authoritative registry recognizes 364 dog breeds.
