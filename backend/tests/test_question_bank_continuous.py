@@ -82,6 +82,44 @@ def test_new_israeli_standup_names_and_english_variants_are_accepted():
         assert result.entry.canonical == canonical
 
 
+def test_newly_curated_israeli_standup_names_are_accepted():
+    for submitted, canonical in (
+        ("אודי כגן", "אודי כגן"),
+        ("Udi Kagan", "אודי כגן"),
+        ("תמיר בר", "תמיר בר"),
+        ("דניאל חן", "דניאל חן"),
+        ("ניקי גולדשטיין", "ניקי גולדשטיין"),
+        ("מיקי גבע", "מיקי גבע"),
+        ("ליעוז כהן", "ליעוז כהן"),
+        ("לירית בלבן", "לירית בלבן"),
+    ):
+        result = _validator("כתבו שמות של סטנדאפיסטים ישראליים").check(submitted)
+        assert result.status == AnswerStatus.VALID
+        assert result.entry is not None
+        assert result.entry.canonical == canonical
+
+
+def test_newly_curated_quick_service_chains_and_aliases_are_accepted():
+    for submitted, canonical in (
+        ("פיירהאוס סאבס", "פיירהאוס סאבס"),
+        ("Firehouse Subs", "פיירהאוס סאבס"),
+        ("ג'ימי ג'ונס", "ג'ימי ג'ונס"),
+        ("Jimmy Johns", "ג'ימי ג'ונס"),
+        ("באפלו וויילד ווינגס", "באפלו וויילד ווינגס"),
+        ("Buffalo Wild Wings", "באפלו וויילד ווינגס"),
+        ("אנטי אן'ס", "אנטי אן'ס"),
+        ("Auntie Annes", "אנטי אן'ס"),
+        ("קרבל", "קרבל"),
+        ("Carvel", "קרבל"),
+        ("ג'מבה", "ג'מבה"),
+        ("Jamba", "ג'מבה"),
+    ):
+        result = _validator("כתבו שמות של רשתות מזון מהיר").check(submitted)
+        assert result.status == AnswerStatus.VALID
+        assert result.entry is not None
+        assert result.entry.canonical == canonical
+
+
 def test_new_beach_gear_and_common_variants_are_accepted():
     for submitted, canonical in (
         ("עגלת חוף", "עגלת חוף"),
