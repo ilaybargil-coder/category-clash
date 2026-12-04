@@ -1,4 +1,4 @@
-# קרב קט
+# קרב קטגוריות 🏆
 
 **Category Clash** is a real-time two-player word game. Join the same room, take turns answering a category, and win the round when your opponent runs out of time.
 
@@ -8,7 +8,8 @@ Both clients connect to a FastAPI backend over WebSockets. The backend keeps the
 flowchart LR
     A[Player A browser] <-->|WebSocket| S[FastAPI room state]
     B[Player B browser] <-->|WebSocket| S
-```גוריות 🏆
+```
+
 
 משחק טריוויה תחרותי לשני שחקנים בזמן אמת: מקבלים שאלת קטגוריה ("כתבו שמות של פירות טרופיים"), עונים בתורות, ומי שנתקע כשהטיימר מתאפס — מפסיד את הסיבוב. Best of 3.
 
